@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Box & Pallet Helper (Simple HTML)</title>
+  <style>
+    :root{
+      --accent:#2563eb;
+      --muted:#666;
+      --card:#fff;
+      --bg:#f6f8fb;
+      --danger:#e11d48;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family:Inter, Roboto, Arial, sans-serif;
+      background:var(--bg);
+      color:#111827;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:28px 12px;
+    }
+    .app {
+      width:100%;
+      max-width:900px;
+      background:linear-gradient(180deg,#ffffff 0%, #fbfdff 100%);
+      box-shadow:0 6px 30px rgba(20,30,60,0.08);
+      border-radius:12px;
+      overflow:hidden;
+    }
+    header{
+      padding:18px 20px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(15,23,42,0.04);
+      background:linear-gradient(90deg, rgba(37,99,235,0.06), transparent);
+    }
+    header h1{font-size:18px;margin:0;}
+    header p{margin:0;color:var(--muted);font-size:13px}
+    .nav {
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .tabbtn{
+      border:0;
+      background:transparent;
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+      color:var(--muted);
+    }
+    .tabbtn.active{
+      background:var(--accent);
+      color:white;
+      box-shadow:0 4px 14px rgba(37,99,235,0.18);
+    }
+    main{display:flex; gap:20px; padding:22px;}
+    .col{flex:1; min-width:280px;}
+    .card{
+      background:var(--card);
+      padding:16px;
+      border-radius:10px;
+      box-shadow:0 6px 18px rgba(8,15,30,0.04);
+    }
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+    input[type="number"], input[type="text"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #e6eef8;
+      font-size:15px;
+      box-sizing:border-box;
+    }
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 14px;
+      border-radius:8px;
+      border:0;
+      cursor:pointer;
+      background:var(--accent);
+      color:white;
+      font-weight:600;
+      box-shadow:0 6px 14px rgba(37,99,235,0.12);
+    }
+    .btn.ghost{
+      background:transparent;color:var(--accent);box-shadow:none;border:1px solid rgba(37,99,235,0.12);
+    }
+    .result{
+      margin-top:12px;
+      padding:10px 12px;
+      border-radius:8px;
+      background:#f8fafc;
+      border:1px dashed rgba(15,23,42,0.04);
+      white-space:pre-line;
+      min-height:44px;
+    }
+    .small{font-size:13px;color:var(--muted)}
+    .product-row{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:8px;padding:10px 8px;border-radius:8px;border:1px solid #f0f5fb;margin-bottom:8px;
+      background:linear-gradient(180deg, #fff, #fbfdff);
+    }
+    .product-meta{font-size:13px;color:var(--muted)}
+    .actions{display:flex;gap:8px}
+    .delete{background:var(--danger);color:white;padding:8px 10px;border-radius:8px;border:0;cursor:pointer}
+    footer{padding:12px 20px;color:var(--muted);font-size:13px;border-top:1px solid rgba(15,23,42,0.04)}
+    .hint{font-size:13px;color:var(--muted);margin-top:6px}
+    @media (max-width:760px){
+      main{flex-direction:column}
+      header{flex-direction:column;align-items:flex-start;gap:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div>
+        <h1>Box & Pallet Helper</h1>
+        <p>Simple calculators + saved product list</p>
+      </div>
+      <div class="nav" role="tablist">
+        <button class="tabbtn active" data-tab="boxes">Boxes</button>
+        <button class="tabbtn" data-tab="pallets">Pallets</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- BOXES -->
+      <section id="boxes" class="col card" role="tabpanel">
+        <h3>Box Calculator</h3>
+        <p class="small">Enter order quantity and how many items fit in each box.</p>
+
+        <div style="margin-top:12px">
+          <label for="items">Items ordered</label>
+          <input id="items" type="number" min="0" placeholder="e.g. 53" />
+        </div>
+        <div style="margin-top:12px">
+          <label for="perBox">Items per box</label>
+          <input id="perBox" type="number" min="1" placeholder="e.g. 10" />
+        </div>
+
+        <div style="margin-top:14px; display:flex;gap:8px;align-items:center">
+          <button id="calcBoxesBtn" class="btn">Calculate</button>
+          <button id="clearBoxesBtn" class="btn ghost">Clear</button>
+        </div>
+
+        <div id="boxesResult" class="result" aria-live="polite"></div>
+      </section>
+
+      <!-- PALLETS -->
+      <section id="pallets" class="col card" role="tabpanel" aria-hidden="true" style="display:none">
+        <h3>Pallet Calculator & Products</h3>
+        <p class="small">Add products (boxes per layer + boxes per pallet), then use a product to calculate stacking.</p>
+
+        <!-- Add product form -->
+        <div style="margin-top:12px">
+          <label for="prodName">Product name</label>
+          <input id="prodName" type="text" placeholder="e.g. Widget A" />
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <div style="flex:1">
+            <label for="boxesPerLayer">Boxes per layer</label>
+            <input id="boxesPerLayer" type="number" min="1" placeholder="e.g. 12" />
+          </div>
+          <div style="flex:1">
+            <label for="boxesPerPallet">Boxes per full pallet</label>
+            <input id="boxesPerPallet" type="number" min="1" placeholder="e.g. 60" />
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="addProductBtn" class="btn">Add product</button>
+          <button id="clearProductsBtn" class="btn ghost">Clear all</button>
+        </div>
+
+        <div id="productsList" style="margin-top:14px"></div>
+
+        <div id="calcArea" style="margin-top:12px;display:none">
+          <hr style="border:none;border-top:1px dashed #eef5ff;margin:12px 0" />
+          <div style="display:flex;gap:10px;align-items:center">
+            <div style="flex:1">
+              <label for="selectedProduct">Selected product</label>
+              <input id="selectedProduct" type="text" readonly />
+            </div>
+            <div style="width:160px">
+              <label for="orderedBoxes">Total boxes ordered</label>
+              <input id="orderedBoxes" type="number" min="0" placeholder="e.g. 53" />
+            </div>
+            <div style="align-self:end">
+              <button id="calcPalletBtn" class="btn">Calculate</button>
+            </div>
+          </div>
+
+          <div id="palletResult" class="result" style="margin-top:12px"></div>
+        </div>
+
+      </section>
+    </main>
+
+    <footer>
+      Tip: click a product's <strong>Use</strong> button to run a pallet calculation. Long-pressing isn't required.
+    </footer>
+  </div>
+
+  <script>
+    // --- Utilities ---
+    const qs = s => document.querySelector(s);
+    const qsa = s => document.querySelectorAll(s);
+
+    // --- Tab switching ---
+    const tabButtons = qsa('.tabbtn');
+    tabButtons.forEach(btn => btn.addEventListener('click', () => {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      if (tab === 'boxes') {
+        qs('#boxes').style.display = '';
+        qs('#pallets').style.display = 'none';
+        qs('#pallets').setAttribute('aria-hidden','true');
+        qs('#boxes').removeAttribute('aria-hidden');
+      } else {
+        qs('#boxes').style.display = 'none';
+        qs('#pallets').style.display = '';
+        qs('#boxes').setAttribute('aria-hidden','true');
+        qs('#pallets').removeAttribute('aria-hidden');
+      }
+    }));
+
+    // -----------------------
+    // Boxes calculator logic
+    // -----------------------
+    const itemsInput = qs('#items');
+    const perBoxInput = qs('#perBox');
+    const calcBoxesBtn = qs('#calcBoxesBtn');
+    const clearBoxesBtn = qs('#clearBoxesBtn');
+    const boxesResult = qs('#boxesResult');
+
+    function calculateBoxes() {
+      const items = parseInt(itemsInput.value, 10);
+      const perBox = parseInt(perBoxInput.value, 10);
+
+      if (!Number.isInteger(items) || !Number.isInteger(perBox) || items < 0 || perBox <= 0) {
+        boxesResult.textContent = '⚠️ Enter valid numbers (items ≥ 0, items per box ≥ 1).';
+        return;
+      }
+
+      // boxesNeeded = ceil(items / perBox)
+      const boxesNeeded = Math.ceil(items / perBox);
+      // leftover = items % perBox
+      const leftover = items % perBox;
+
+      boxesResult.textContent = `📦 Boxes needed: ${boxesNeeded}\n🧮 Leftover items: ${leftover}`;
+    }
+
+    calcBoxesBtn.addEventListener('click', calculateBoxes);
+    clearBoxesBtn.addEventListener('click', () => {
+      itemsInput.value = '';
+      perBoxInput.value = '';
+      boxesResult.textContent = '';
+    });
+
+    // -----------------------
+    // Product storage (localStorage)
+    // -----------------------
+    const STORAGE_KEY = 'bp_products_v1';
+
+    function loadProducts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return [];
+        // basic validation
+        return arr.map(p => ({
+          name: String(p.name || ''),
+          boxesPerLayer: Number(p.boxesPerLayer) || 0,
+          boxesPerPallet: Number(p.boxesPerPallet) || 0
+        })).filter(p => p.name && p.boxesPerLayer > 0 && p.boxesPerPallet > 0);
+      } catch (e) {
+        console.error('loadProducts error', e);
+        return [];
+      }
+    }
+
+    function saveProducts(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    // -----------------------
+    // Pallets: UI + logic
+    // -----------------------
+    const prodName = qs('#prodName');
+    const boxesPerLayerInput = qs('#boxesPerLayer');
+    const boxesPerPalletInput = qs('#boxesPerPallet');
+    const addProductBtn = qs('#addProductBtn');
+    const clearProductsBtn = qs('#clearProductsBtn');
+    const productsListEl = qs('#productsList');
+
+    const selectedProductInput = qs('#selectedProduct');
+    const orderedBoxesInput = qs('#orderedBoxes');
+    const calcPalletBtn = qs('#calcPalletBtn');
+    const palletResultEl = qs('#palletResult');
+    const calcArea = qs('#calcArea');
+
+    let products = loadProducts();
+    let selectedProduct = null; // object
+
+    function renderProducts() {
+      productsListEl.innerHTML = '';
+      if (products.length === 0) {
+        productsListEl.innerHTML = '<div class="small" style="padding:8px">No products yet.</div>';
+        calcArea.style.display = 'none';
+        return;
+      }
+      products.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'product-row';
+        row.innerHTML = `
+          <div style="flex:1">
+            <div style="font-weight:700">${escapeHtml(p.name)}</div>
+            <div class="product-meta">Per layer: ${p.boxesPerLayer} • Per pallet: ${p.boxesPerPallet}</div>
+          </div>
+          <div class="actions">
+            <button class="btn use" data-idx="${idx}">Use</button>
+            <button class="btn ghost deleteBtn" data-idx="${idx}">Delete</button>
+          </div>
+        `;
+        productsListEl.appendChild(row);
+      });
+      calcArea.style.display = selectedProduct ? '' : 'none';
+      attachProductHandlers();
+    }
+
+    function attachProductHandlers() {
+      qsa('.use').forEach(b => b.addEventListener('click', (e) => {
+        const idx = Number(e.currentTarget.dataset.idx);
+        selectedProduct = products[idx];
+        selectedProductInput.value = `${selectedProduct.name} (L:${selectedProduct.boxesPerLayer} P:${selectedProduct.boxesPerPallet})`;
+        orderedBoxesInput.value = '';
+        palletResultEl.textContent = '';
+        calcArea.style.display = '';
+        // switch to pallet tab if hidden
+        tabButtons.forEach(b => b.classList.remove('active'));
+        tabButtons[1].classList.add('active');
+        qs('#boxes').style.display = 'none';
+        qs('#pallets').style.display = '';
+      }));
+      qsa('.deleteBtn').forEach(b => b.addEventListener('click', (e) => {
+        const idx = Number(e.currentTarget.dataset.idx);
+        if (!confirm(`Delete product "${products[idx].name}"?`)) return;
+        products.splice(idx, 1);
+        saveProducts(products);
+        if (selectedProduct && selectedProduct.name === products[idx]?.name) {
+          selectedProduct = null;
+          selectedProductInput.value = '';
+          calcArea.style.display = 'none';
+        }
+        renderProducts();
+      }));
+    }
+
+    function addProduct() {
+      const name = (prodName.value || '').trim();
+      const layer = parseInt(boxesPerLayerInput.value, 10);
+      const pallet = parseInt(boxesPerPalletInput.value, 10);
+
+      if (!name || !Number.isInteger(layer) || layer <= 0 || !Number.isInteger(pallet) || pallet <= 0) {
+        alert('Enter valid product name and positive integers for boxes per layer / per pallet.');
+        return;
+      }
+
+      // guard: boxesPerPallet should generally be >= boxesPerLayer, but not enforced
+      products.push({ name, boxesPerLayer: layer, boxesPerPallet: pallet });
+      saveProducts(products);
+      prodName.value = '';
+      boxesPerLayerInput.value = '';
+      boxesPerPalletInput.value = '';
+      renderProducts();
+    }
+
+    addProductBtn.addEventListener('click', addProduct);
+    clearProductsBtn.addEventListener('click', () => {
+      if (!confirm('Clear ALL saved products?')) return;
+      products = [];
+      saveProducts(products);
+      selectedProduct = null;
+      selectedProductInput.value = '';
+      orderedBoxesInput.value = '';
+      palletResultEl.textContent = '';
+      renderProducts();
+    });
+
+    // Calculation for pallets
+    function calculatePallet() {
+      if (!selectedProduct) { alert('Please select a product from the list (Use).'); return; }
+      const totalBoxes = parseInt(orderedBoxesInput.value, 10);
+      if (!Number.isInteger(totalBoxes) || totalBoxes < 0) { alert('Enter a valid number of boxes (≥ 0).'); return; }
+
+      // fullPallets = floor(totalBoxes / boxesPerPallet)
+      const fullPallets = Math.floor(totalBoxes / selectedProduct.boxesPerPallet);
+      // remainderBoxes = totalBoxes % boxesPerPallet
+      const remainderBoxes = totalBoxes % selectedProduct.boxesPerPallet;
+      // fullLayers on the partial pallet = floor(remainderBoxes / boxesPerLayer)
+      const fullLayers = Math.floor(remainderBoxes / selectedProduct.boxesPerLayer);
+      // boxesOnTopLayer = remainderBoxes % boxesPerLayer
+      const boxesOnTop = remainderBoxes % selectedProduct.boxesPerLayer;
+
+      let text = `Total boxes: ${totalBoxes}\nFull pallets (completely full): ${fullPallets}\n`;
+      if (remainderBoxes === 0) {
+        text += 'No partial pallet — all packed into full pallets.';
+      } else {
+        text += `Partial pallet (remainder): ${remainderBoxes} boxes\n → Full layers on last pallet: ${fullLayers}\n → Boxes on top layer: ${boxesOnTop}`;
+      }
+      palletResultEl.textContent = text;
+    }
+
+    calcPalletBtn.addEventListener('click', calculatePallet);
+
+    // Escape HTML to avoid injection in product names
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    // initial render
+    renderProducts();
+
+    // small accessibility: Enter on items/perBox triggers calculate
+    [itemsInput, perBoxInput].forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') calculateBoxes(); }));
+    // Enter on product fields: shift focus + add
+    prodName.addEventListener('keydown', e => { if (e.key === 'Enter') boxesPerLayerInput.focus(); });
+    boxesPerLayerInput.addEventListener('keydown', e => { if (e.key === 'Enter') boxesPerPalletInput.focus(); });
+    boxesPerPalletInput.addEventListener('keydown', e => { if (e.key === 'Enter') addProduct(); });
+
+  </script>
+</body>
+</html>
